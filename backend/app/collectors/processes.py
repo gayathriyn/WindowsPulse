@@ -67,8 +67,9 @@ class ProcessCollector:
         # Protects the cache of expensive, relatively stable fields.
         self._stable_lock = threading.Lock()
 
+        # Store CPU sampling timestamps as integer nanoseconds.
         self._cpu_cache: dict[
-            tuple[int, float | None], tuple[float, float]
+            tuple[int, float | None], tuple[float, int]
         ] = {}
 
         self._stable_cache: dict[
@@ -84,7 +85,9 @@ class ProcessCollector:
     def _cpu_percent(
         self, pid: int, proc: psutil.Process
     ) -> tuple[float | None, bool]:
-        now = time.monotonic()
+        # Integer nanosecond timestamps avoid floating-point precision loss
+        # when two samples are taken close together.
+        now_ns = time.perf_counter_ns()
 
         try:
             cpu_time = sum(proc.cpu_times()[:2])
@@ -108,16 +111,18 @@ class ProcessCollector:
 
         with self._lock:
             previous = self._cpu_cache.get(key)
-            self._cpu_cache[key] = (cpu_time, now)
+            self._cpu_cache[key] = (cpu_time, now_ns)
 
         if previous is None:
             return 0.0, False
 
-        prev_cpu, prev_time = previous
-        elapsed = now - prev_time
+        prev_cpu, prev_time_ns = previous
+        elapsed_ns = now_ns - prev_time_ns
 
-        if elapsed <= 0 or cpu_time < prev_cpu:
+        if elapsed_ns <= 0 or cpu_time < prev_cpu:
             return None, False
+
+        elapsed = elapsed_ns / 1_000_000_000
 
         percent = (
             (cpu_time - prev_cpu) / elapsed / self._cpu_count * 100
