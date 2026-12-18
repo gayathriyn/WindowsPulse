@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+.ruff_cache/
+
+# Local data and secrets
+.env
+.env.*
+!.env.example
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts.timestamp
+*.tsbuildinfo
+coverage/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Coverage and generated test artifacts
+backend/.coverage
+backend/coverage.xml
+backend/htmlcov/
+backend/reports/
+native/build/
+
+# Local backup files
+*.backup
+*.pre_*.backup
+
+# Generated test reports
+/docs/test-reports/

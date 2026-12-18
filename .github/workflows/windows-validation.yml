@@ -1,0 +1,45 @@
+name: Windows validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+  pull_request:
+    paths:
+      - "backend/app/collectors/**"
+      - "backend/app/services/**"
+      - "backend/tests/test_windows_validation.py"
+      - "scripts/windows-validation.ps1"
+      - ".github/workflows/windows-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-validation:
+    name: Windows 10/11 collector validation
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run Windows validation suite
+        run: ./scripts/windows-validation.ps1 -SkipInstall
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-validation-report
+          path: docs/test-reports/windows-validation*.xml
+          if-no-files-found: warn
